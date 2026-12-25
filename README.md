@@ -6,20 +6,34 @@ Manual attendance in large classrooms is slow, disruptive, and prone to proxy en
 
 ## System Architecture
 
-```text
-Student Enrollment Photos                   Live Webcam Stream (OpenCV)
-          │                                              │
-          ▼                                              ▼
-  Face Detection + 128-D                    Face Localization + 128-D
-  Metric Embeddings (train.py)              Frame Embeddings (inference.py)
-          │                                              │
-          ▼                                              ▼
-  Per-Student Centroid Embedding ────────► Euclidean Distance Matching
-  (Mean Vector → MongoDB + .pkl)           (tolerance = 0.6, confidence %)
-                                                         │
-                                                         ▼
-                                           FastAPI (JWT RBAC) ◄──► React + TS Dashboard
+```mermaid
+flowchart LR
+    subgraph Enroll["1. Offline Enrollment (train.py)"]
+        A["Student Photo Sets\n(3–10 images / student)"] --> B["Face Detection &\n128-D dlib ResNet Encoder"]
+        B --> C["Per-Student Mean\nCentroid Embedding"]
+        C --> D[("MongoDB + Model\nArtifact (.pkl)")]
+    end
+
+    subgraph Live["2. Live Recognition (inference.py)"]
+        E["OpenCV Webcam\nFrame Stream"] --> F["Face Localization &\n128-D Frame Embedding"]
+        F --> G["Euclidean Distance Match\n(tolerance = 0.6)"]
+        D --> G
+        G --> H["Confidence Score &\nRecognized / Unknown Tag"]
+    end
+
+    subgraph App["3. Web Platform"]
+        I["FastAPI Backend\n(HS256 JWT RBAC)"] <--> J["React + TypeScript\nAttendance Dashboard"]
+    end
+
+    H --> I
 ```
+
+---
+
+## Data & Privacy Design
+
+- **Pretrained Backbone + Custom Enrollment Data:** Uses `dlib`'s pretrained ResNet face-embedding model (`face_recognition`) paired with a **custom classroom enrollment dataset** structured as `3–10` photos per student ID (`ml-training/data/student_images/<student_id>/`).
+- **Privacy by Default:** Raw student face photos, trained `.pkl` encodings, and `.env` credentials are excluded from the public repository via `.gitignore`.
 
 ---
 
