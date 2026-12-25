@@ -1,0 +1,23 @@
+# Environment secrets (NEVER commit)
+.env
+*.env
+backend/.env
+ml-training/.env
+
+# Student face photos & trained encodings (privacy)
+ml-training/data/student_images/
+ml-training/models/*.pkl
+
+# Virtual environments & dependencies
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+dist/
+build/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db
